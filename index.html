@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14161c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="לופ">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>לופ – נגן בלופים</title>
+<style>
+  :root{
+    --bg:#14161c; --card:#1e2129; --line:#2c303a; --text:#eef0f4; --muted:#8a90a0;
+    --accent:#4fd1a5; --accent2:#3a9e7d; --danger:#e5604f;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+  body{padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px)}
+  .wrap{max-width:520px;margin:0 auto}
+  h1{font-size:22px;margin:4px 0 16px;display:flex;align-items:center;gap:8px}
+  h1 span{color:var(--accent)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+  .title{font-size:18px;font-weight:600;text-align:center;min-height:24px;word-break:break-word}
+  .sub{font-size:13px;color:var(--muted);text-align:center;margin-top:4px}
+  .times{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);
+    direction:ltr;margin-top:4px;font-variant-numeric:tabular-nums}
+  .bar{position:relative;height:28px;margin-top:16px;direction:ltr;touch-action:none}
+  .track{position:absolute;top:12px;left:0;right:0;height:4px;background:var(--line);border-radius:4px}
+  .seg{position:absolute;top:10px;height:8px;background:rgba(79,209,165,.25);border-radius:4px;display:none}
+  .fill{position:absolute;top:12px;left:0;height:4px;background:var(--accent);border-radius:4px}
+  .knob{position:absolute;top:6px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#fff}
+  .mark{position:absolute;top:2px;width:2px;height:24px;background:var(--accent);display:none}
+  .controls{display:flex;justify-content:center;align-items:center;gap:22px;margin-top:14px}
+  button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+  .round{width:48px;height:48px;border-radius:50%;background:var(--line);display:grid;place-items:center}
+  .play{width:72px;height:72px;background:var(--accent);color:#0c1a14}
+  .round svg{width:22px;height:22px;fill:currentColor}
+  .play svg{width:30px;height:30px}
+  .row{display:flex;gap:8px;margin-top:16px}
+  .pill{flex:1;padding:10px 6px;border-radius:12px;background:var(--line);font-size:14px;color:var(--text)}
+  .pill.on{background:var(--accent2);color:#fff}
+  .pill:disabled{opacity:.4}
+  .upload{display:block;width:100%;padding:16px;border-radius:16px;border:2px dashed var(--accent2);
+    color:var(--accent);text-align:center;font-size:16px;font-weight:600;cursor:pointer;margin-bottom:14px}
+  .upload input{display:none}
+  .list{list-style:none;margin:0;padding:0}
+  .list li{display:flex;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid var(--line)}
+  .list li:last-child{border-bottom:none}
+  .list li.cur .name{color:var(--accent);font-weight:600}
+  .name{flex:1;font-size:15px;word-break:break-word;cursor:pointer}
+  .del{color:var(--muted);font-size:20px;padding:0 8px}
+  .empty{color:var(--muted);text-align:center;font-size:14px;padding:8px}
+  .lbl{font-size:13px;color:var(--muted);margin-bottom:6px}
+  .count{font-size:12px;color:var(--muted);text-align:center;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🔁 <span>לופ</span></h1>
+
+  <label class="upload">
+    + העלאת שיר מהטלפון
+    <input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.flac" multiple>
+  </label>
+
+  <div class="card">
+    <div class="title" id="title">לא נבחר שיר</div>
+    <div class="sub" id="sub">העלה שיר כדי להתחיל</div>
+
+    <div class="bar" id="bar">
+      <div class="track"></div>
+      <div class="seg" id="seg"></div>
+      <div class="fill" id="fill"></div>
+      <div class="mark" id="markA"></div>
+      <div class="mark" id="markB"></div>
+      <div class="knob" id="knob" style="left:0"></div>
+    </div>
+    <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+
+    <div class="controls">
+      <button class="round" id="next" aria-label="הבא"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM9.5 12l8.5 6V6z"/></svg></button>
+      <button class="round play" id="play" aria-label="נגן"><svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+      <button class="round" id="prev" aria-label="הקודם"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg></button>
+    </div>
+
+    <div class="row">
+      <button class="pill on" id="modeOne">🔂 שיר אחד בלופ</button>
+      <button class="pill" id="modeAll">🔁 כל הרשימה</button>
+    </div>
+
+    <div class="lbl" style="margin-top:16px">לופ על קטע מתוך השיר</div>
+    <div class="row" style="margin-top:0">
+      <button class="pill" id="setA" disabled>A התחלה</button>
+      <button class="pill" id="setB" disabled>B סוף</button>
+      <button class="pill" id="clearAB" disabled>ביטול קטע</button>
+    </div>
+
+    <div class="count" id="count"></div>
+  </div>
+
+  <div class="card">
+    <div class="lbl">השירים שלי (נשמרים בטלפון בלבד)</div>
+    <ul class="list" id="list"></ul>
+  </div>
+</div>
+
+<audio id="audio" preload="auto" playsinline></audio>
+
+<script>
+(() => {
+  // ---------- אחסון מקומי (IndexedDB) ----------
+  const DB_NAME = 'loop-player', STORE = 'songs';
+  let db;
+  function openDB(){
+    return new Promise((res, rej) => {
+      const r = indexedDB.open(DB_NAME, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore(STORE, {keyPath:'id', autoIncrement:true});
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  }
+  const tx = (mode) => db.transaction(STORE, mode).objectStore(STORE);
+  const req = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const addSong = async (name, buf, type) => req(tx('readwrite').add({name, data:buf, type, added:Date.now()}));
+  const allSongs = async () => req(tx('readonly').getAll());
+  const delSong = async (id) => req(tx('readwrite').delete(id));
+
+  // ---------- מצב ----------
+  const $ = (id) => document.getElementById(id);
+  const audio = $('audio');
+  let songs = [], curIdx = -1, curUrl = null;
+  let mode = localStorage.getItem('mode') || 'one';
+  let A = null, B = null, loops = 0;
+
+  const fmt = (s) => { if(!isFinite(s)) return '0:00'; s=Math.floor(s); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
+  const cleanName = (n) => n.replace(/\.[^.]+$/, '');
+
+  // ---------- רשימה ----------
+  async function refresh(){
+    songs = (await allSongs()).map(s => ({id:s.id, name:s.name, type:s.type}));
+    const ul = $('list'); ul.innerHTML = '';
+    if(!songs.length){ ul.innerHTML = '<li class="empty">עוד אין שירים</li>'; return; }
+    songs.forEach((s, i) => {
+      const li = document.createElement('li');
+      if(i === curIdx) li.className = 'cur';
+      const n = document.createElement('div'); n.className='name'; n.textContent = (i===curIdx?'▶ ':'') + s.name;
+      n.onclick = () => load(i, true);
+      const d = document.createElement('button'); d.className='del'; d.textContent='✕'; d.setAttribute('aria-label','מחק');
+      d.onclick = async () => {
+        if(!confirm('למחוק את "'+s.name+'"?')) return;
+        const wasCur = i === curIdx;
+        await delSong(s.id);
+        if(wasCur){ audio.pause(); audio.removeAttribute('src'); curIdx=-1; setTitle(); }
+        else if(i < curIdx) curIdx--;
+        await refresh();
+      };
+      li.append(n, d); ul.append(li);
+    });
+  }
+
+  async function load(i, autoplay){
+    if(i < 0 || i >= songs.length) return;
+    const rec = await req(tx('readonly').get(songs[i].id));
+    if(curUrl) URL.revokeObjectURL(curUrl);
+    curUrl = URL.createObjectURL(new Blob([rec.data], {type: rec.type || 'audio/mpeg'}));
+    curIdx = i; A = B = null; loops = 0;
+    audio.src = curUrl;
+    applyMode(); setTitle(); drawAB(); refresh();
+    localStorage.setItem('lastId', songs[i].id);
+    if('mediaSession' in navigator){
+      navigator.mediaSession.metadata = new MediaMetadata({title: songs[i].name, artist:'לופ'});
+    }
+    if(autoplay) audio.play().catch(()=>{});
+  }
+
+  function setTitle(){
+    $('title').textContent = curIdx >= 0 ? songs[curIdx].name : 'לא נבחר שיר';
+    $('sub').textContent = curIdx >= 0 ? (mode==='one' ? 'מתנגן בלופ' : 'מתנגן ברשימה בלופ') : 'העלה שיר כדי להתחיל';
+    ['setA','setB','clearAB'].forEach(id => $(id).disabled = curIdx < 0);
+    $('count').textContent = loops ? 'סבבים: ' + loops : '';
+  }
+
+  // ---------- העלאה ----------
+  $('file').onchange = async (e) => {
+    const files = [...e.target.files]; if(!files.length) return;
+    let firstNew = null;
+    for(const f of files){
+      const buf = await f.arrayBuffer();
+      const id = await addSong(cleanName(f.name), buf, f.type);
+      if(firstNew === null) firstNew = id;
+    }
+    e.target.value = '';
+    await refresh();
+    const i = songs.findIndex(s => s.id === firstNew);
+    load(i, true);
+  };
+
+  // ---------- מצבי לופ ----------
+  function applyMode(){
+    // במצב "שיר אחד" ללא קטע — לופ מובנה של הדפדפן (חלק, בלי הפסקה)
+    audio.loop = (mode === 'one' && A === null);
+    $('modeOne').classList.toggle('on', mode==='one');
+    $('modeAll').classList.toggle('on', mode==='all');
+    localStorage.setItem('mode', mode);
+    setTitle();
+  }
+  $('modeOne').onclick = () => { mode='one'; applyMode(); };
+  $('modeAll').onclick = () => { mode='all'; A=B=null; drawAB(); applyMode(); };
+
+  audio.addEventListener('ended', () => {
+    loops++;
+    if(mode === 'all' && songs.length){ load((curIdx + 1) % songs.length, true); }
+    else { audio.currentTime = 0; audio.play(); }
+    setTitle();
+  });
+  // ספירת סבבים גם בלופ המובנה
+  let lastT = 0;
+  audio.addEventListener('timeupdate', () => {
+    const t = audio.currentTime;
+    if(audio.loop && t < lastT - 1) { loops++; setTitle(); }
+    lastT = t;
+    if(A !== null && B !== null && t >= B){ audio.currentTime = A; loops++; setTitle(); }
+    draw();
+  });
+
+  // ---------- קטע A-B ----------
+  $('setA').onclick = () => {
+    A = audio.currentTime; if(B !== null && B <= A) B = null;
+    mode = 'one'; applyMode(); drawAB();
+  };
+  $('setB').onclick = () => {
+    if(A === null) A = 0;
+    if(audio.currentTime <= A + 0.3) return;
+    B = audio.currentTime; audio.currentTime = A; loops = 0;
+    mode = 'one'; applyMode(); drawAB();
+  };
+  $('clearAB').onclick = () => { A = B = null; applyMode(); drawAB(); };
+
+  function drawAB(){
+    const d = audio.duration || 0, pct = (x) => (d ? x/d*100 : 0) + '%';
+    $('markA').style.display = A!==null ? 'block':'none';
+    $('markB').style.display = B!==null ? 'block':'none';
+    if(A!==null) $('markA').style.left = pct(A);
+    if(B!==null) $('markB').style.left = pct(B);
+    const seg = $('seg');
+    if(A!==null && B!==null){ seg.style.display='block'; seg.style.left=pct(A); seg.style.width=(d?(B-A)/d*100:0)+'%'; }
+    else seg.style.display='none';
+    $('setA').classList.toggle('on', A!==null);
+    $('setB').classList.toggle('on', B!==null);
+  }
+
+  // ---------- נגן ----------
+  function draw(){
+    const d = audio.duration || 0, t = audio.currentTime || 0, p = d ? t/d*100 : 0;
+    $('fill').style.width = p + '%'; $('knob').style.left = p + '%';
+    $('cur').textContent = fmt(t); $('dur').textContent = fmt(d);
+  }
+  audio.addEventListener('loadedmetadata', () => { draw(); drawAB(); });
+  const setIcon = () => $('playIcon').innerHTML = audio.paused
+    ? '<path d="M8 5v14l11-7z"/>' : '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
+  audio.addEventListener('play', setIcon); audio.addEventListener('pause', setIcon);
+
+  $('play').onclick = () => {
+    if(curIdx < 0){ if(songs.length) load(0, true); else $('file').click(); return; }
+    audio.paused ? audio.play() : audio.pause();
+  };
+  $('next').onclick = () => songs.length && load((curIdx + 1) % songs.length, true);
+  $('prev').onclick = () => {
+    if(audio.currentTime > 3){ audio.currentTime = A ?? 0; return; }
+    songs.length && load((curIdx - 1 + songs.length) % songs.length, true);
+  };
+
+  // גרירה על פס ההתקדמות
+  const bar = $('bar');
+  const seek = (x) => { const r = bar.getBoundingClientRect(); const p = Math.min(1, Math.max(0, (x - r.left)/r.width));
+    if(audio.duration) audio.currentTime = p * audio.duration; draw(); };
+  bar.addEventListener('pointerdown', (e) => { bar.setPointerCapture(e.pointerId); seek(e.clientX);
+    const mv = (ev) => seek(ev.clientX);
+    const up = () => { bar.removeEventListener('pointermove', mv); bar.removeEventListener('pointerup', up); };
+    bar.addEventListener('pointermove', mv); bar.addEventListener('pointerup', up); });
+
+  // שליטה ממסך הנעילה
+  if('mediaSession' in navigator){
+    navigator.mediaSession.setActionHandler('play', () => audio.play());
+    navigator.mediaSession.setActionHandler('pause', () => audio.pause());
+    navigator.mediaSession.setActionHandler('nexttrack', () => $('next').click());
+    navigator.mediaSession.setActionHandler('previoustrack', () => $('prev').click());
+  }
+
+  // ---------- התחלה ----------
+  (async () => {
+    db = await openDB();
+    if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+    await refresh();
+    applyMode();
+    const last = Number(localStorage.getItem('lastId'));
+    const i = songs.findIndex(s => s.id === last);
+    if(i >= 0) load(i, false); else setTitle();
+  })();
+
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
