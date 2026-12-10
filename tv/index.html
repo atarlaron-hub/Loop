@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>הטלוויזיה שלנו</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: radial-gradient(ellipse at top, #1d2a44 0%, #0b1020 70%);
+    color: #f2f4f8;
+    display: flex; flex-direction: column;
+    padding: 4vh 5vw;
+    overflow: hidden;
+    cursor: default;
+  }
+  header {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    margin-bottom: 5vh;
+  }
+  .greet { font-size: 3.2vw; font-weight: 700; }
+  .date { font-size: 1.6vw; opacity: .7; margin-top: .6vh; }
+  .clock { font-size: 6vw; font-weight: 300; letter-spacing: .1vw; direction: ltr; }
+  .grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-auto-rows: 1fr;
+    gap: 3vw;
+  }
+  .tile {
+    border-radius: 2vw;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-decoration: none; color: #fff;
+    font-size: 2.6vw; font-weight: 700;
+    border: .35vw solid transparent;
+    transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+    outline: none;
+    position: relative;
+  }
+  .tile .num { font-size: 6vw; font-weight: 800; line-height: 1; margin-bottom: 1.2vh; }
+  .tile .sub { font-size: 1.4vw; font-weight: 400; opacity: .85; margin-top: .8vh; }
+  .tile:focus, .tile:hover {
+    transform: scale(1.07);
+    border-color: #ffffff;
+    box-shadow: 0 0 3vw rgba(255,255,255,.35);
+  }
+  footer { text-align: center; font-size: 1.2vw; opacity: .45; margin-top: 3vh; }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="greet" id="greet">ערב טוב</div>
+      <div class="date" id="date"></div>
+    </div>
+    <div class="clock" id="clock">--:--</div>
+  </header>
+
+  <main class="grid" id="grid"></main>
+
+  <footer>חיצים בשלט לבחירה · OK לפתיחה · כפתור חזור כדי לחזור לכאן</footer>
+
+<script>
+  // ===== הערוצים — אפשר לשנות/להוסיף כאן =====
+  var TILES = [
+    { num: "12", title: "קשת 12", sub: "שידור חי", url: "https://www.mako.co.il/mako-vod-live-tv/VOD-6540b8dcb64fd31006.htm", bg: "linear-gradient(135deg,#0047ba,#00a0e9)" },
+    { num: "12+", title: "תוכניות קשת", sub: "VOD", url: "https://12plus.tv/", bg: "linear-gradient(135deg,#3a1c71,#d76d77)" },
+    { num: "13", title: "רשת 13", sub: "שידור חי", url: "https://13tv.co.il/live/", bg: "linear-gradient(135deg,#b31217,#e52d27)" },
+    { num: "11", title: "כאן 11", sub: "שידור חי", url: "https://www.kan.org.il/live/", bg: "linear-gradient(135deg,#0f9b8e,#3ad29f)" },
+    { num: "▶", title: "יוטיוב", sub: "", url: "https://www.youtube.com/", bg: "linear-gradient(135deg,#5a0000,#cc0000)" },
+    { num: "📰", title: "חדשות 12", sub: "אתר החדשות", url: "https://www.mako.co.il/news", bg: "linear-gradient(135deg,#232526,#5b6470)" }
+  ];
+
+  var grid = document.getElementById("grid");
+  TILES.forEach(function (t, i) {
+    var a = document.createElement("a");
+    a.className = "tile";
+    a.href = t.url;
+    a.tabIndex = 0;
+    a.style.background = t.bg;
+    a.innerHTML = '<div class="num">' + t.num + '</div><div>' + t.title + '</div>' + (t.sub ? '<div class="sub">' + t.sub + '</div>' : '');
+    grid.appendChild(a);
+  });
+
+  var tiles = Array.prototype.slice.call(document.querySelectorAll(".tile"));
+  var COLS = 3;
+  var idx = 0;
+  try { idx = parseInt(localStorage.getItem("tvFocus") || "0", 10) || 0; } catch (e) {}
+  if (idx >= tiles.length) idx = 0;
+  function focusAt(i) {
+    idx = Math.max(0, Math.min(tiles.length - 1, i));
+    tiles[idx].focus();
+    try { localStorage.setItem("tvFocus", idx); } catch (e) {}
+  }
+  focusAt(idx);
+  tiles.forEach(function (t, i) { t.addEventListener("focus", function () { idx = i; }); });
+
+  // ניווט עם השלט (בעברית — ימין = קודם, שמאל = הבא)
+  document.addEventListener("keydown", function (e) {
+    var k = e.keyCode;
+    if (k === 37) { focusAt(idx + 1); e.preventDefault(); }       // שמאל
+    else if (k === 39) { focusAt(idx - 1); e.preventDefault(); }  // ימין
+    else if (k === 40) { focusAt(idx + COLS); e.preventDefault(); } // למטה
+    else if (k === 38) { focusAt(idx - COLS); e.preventDefault(); } // למעלה
+    else if (k === 13) { tiles[idx].click(); e.preventDefault(); }  // OK
+  });
+
+  // שעון ותאריך
+  var days = ["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"];
+  var months = ["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
+  function pad(n) { return n < 10 ? "0" + n : n; }
+  function tick() {
+    var d = new Date();
+    var h = d.getHours();
+    document.getElementById("clock").textContent = pad(h) + ":" + pad(d.getMinutes());
+    document.getElementById("date").textContent = "יום " + days[d.getDay()] + ", " + d.getDate() + " ב" + months[d.getMonth()] + " " + d.getFullYear();
+    document.getElementById("greet").textContent =
+      h < 5 ? "לילה טוב" : h < 12 ? "בוקר טוב" : h < 17 ? "צהריים טובים" : h < 21 ? "ערב טוב" : "לילה טוב";
+  }
+  tick(); setInterval(tick, 10000);
+</script>
+</body>
+</html>
